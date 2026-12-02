@@ -3,7 +3,44 @@
 [![Release](https://img.shields.io/github/v/release/castlemilk/harness)](https://github.com/castlemilk/harness/releases/latest)
 [![npm](https://img.shields.io/npm/v/@castlemilk/omega)](https://www.npmjs.com/package/@castlemilk/omega)
 
-A local-first, model-agnostic harness for scheduling work across projects, routing tasks to the right model by capability, and managing everything through a sidepanel web UI or a CLI.
+Harness is a local-first tool for developers who manage coding tasks across projects and route work to models by capability. [Foreman](docs/FOREMAN.md) is its web interface for objectives, workstreams, and standing agents. The [Omega bundle manifest](packages/bundle/package.json) names the CLI package `@castlemilk/omega` and maps both `harness` and `omega-harness` to the same command.
+
+## Create your first local task
+
+Save a task, restart the API, and look up the same task. This exercise uses local storage and needs no model or provider key. It was tested from [source revision `ada28f2`](https://github.com/castlemilk/harness/tree/ada28f2216c82558c6ba22b1e6a8d82f57fcc17c) on Linux x86_64 with Node.js 26.13.1, pnpm 10.18.0, and `jq`. The Linux install also uses Python 3, make, and a C++ compiler.
+
+From a fresh checkout in a disposable environment with ports 4000 and 50051 free, build the CLI and API. Store the task database in this checkout and leave the server running in this terminal.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm --filter @omega/cli... --filter @omega/server... build
+export DATABASE_DIR="$PWD/pglite-data" FOREMAN_ENGINE=0
+node apps/server/dist/index.js
+```
+
+When the server prints `Omega harness server on http://127.0.0.1:4000`, open a second terminal in the same checkout. Register an empty directory as a project and save a task for that project.
+
+```bash
+cli=apps/cli/dist/index.js
+demo_dir=$(mktemp -d)
+project_id=$(node "$cli" project add --name first-task --path "$demo_dir" | jq -er '.id')
+node "$cli" task create --project "$project_id" --title "Review the README" | jq '{id, title, status}'
+```
+
+The new task should have an ID and status `todo`. In the first terminal, press Ctrl-C and run `node apps/server/dist/index.js` again. Once the API is ready, list the saved task from the second terminal.
+
+```bash
+node "$cli" task list --project "$project_id" | jq '.tasks[] | {id, title, status}'
+```
+
+The ID, title, and `todo` status should match the first output. This checks that a pending task survives a server restart. Running a task is a separate step that can send data to a provider and incur charges.
+
+Remove the demo project and its task, then stop the server with Ctrl-C. Discard the disposable environment to remove the database and router history as well.
+
+```bash
+node "$cli" project remove "$project_id"
+rmdir "$demo_dir"
+```
 
 ## Features
 
@@ -53,7 +90,7 @@ packages/
 
 ## Quick start (npx)
 
-The fastest way to run the harness CLI is via npm:
+Use these commands to view package help or launch the UI.
 
 ```bash
 npx @castlemilk/omega --help
@@ -69,8 +106,6 @@ To open only the web UI (no terminal console):
 ```bash
 npx @castlemilk/omega ui --no-tui
 ```
-
-> The npm package name is `@castlemilk/omega`, but the command it installs is `harness`.
 
 ## Docker (local stack)
 

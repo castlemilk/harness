@@ -18,6 +18,10 @@ jobs:
           node-version-file: .nvmrc
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
+      # Migration imports workspace packages through their dist/ (see ci.yml):
+      # build them first, in the same order CI does.
+      - run: pnpm --filter @omega-harness/usecase-kit build
+      - run: pnpm -r --filter '!@castlemilk/omega' build
       - run: pnpm db:migrate
       - run: pnpm db:seed
       - run: pnpm build

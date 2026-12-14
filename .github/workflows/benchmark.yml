@@ -1,9 +1,10 @@
 name: Benchmark
 
 on:
-  schedule:
-    # Run daily at 06:00 UTC
-    - cron: '0 6 * * *'
+  # The daily schedule (cron '0 6 * * *') is off: every scheduled run since
+  # 2026-08-16 failed in `pnpm db:migrate` (workspace dist/ is not built), and
+  # no model backend is configured for `bench run`. Restore the schedule once
+  # the setup repair (PR #6) and a backend are in place.
   workflow_dispatch:
     inputs:
       suite:
@@ -19,6 +20,9 @@ on:
         required: false
         default: true
         type: boolean
+
+permissions:
+  contents: read
 
 env:
   OMEGA_STORAGE_ROOT: ${{ github.workspace }}/.omega
